@@ -1,0 +1,8 @@
+# local/scratch files and real secrets
+*.tmp
+*.bak
+.DS_Store
+examples/secrets/*.yaml
+!examples/secrets/*.example
+secrets/
+.env

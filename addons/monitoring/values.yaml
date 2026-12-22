@@ -1,0 +1,16 @@
+grafana:
+  service:
+    nodePort: 32000
+    type: NodePort
+kubeControllerManager:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeScheduler:
+  enabled: false
+prometheus:
+  service:
+    nodePort: 32620
+    type: NodePort

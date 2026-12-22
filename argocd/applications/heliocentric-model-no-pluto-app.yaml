@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: heliocentric-model-no-pluto-app
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/deepeshbarod80/kubernetes-kind.git
+    targetRevision: main
+    path: apps/heliocentric-no-pluto
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: heliocentric-no-pluto
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+    automated:
+      prune: true
+      selfHeal: false
