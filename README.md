@@ -74,7 +74,7 @@ kubernetes-kind/
 │   │   ├── kustomization.yaml
 │   │   ├── elasticsearch/            # 1-replica StatefulSet + headless Service
 │   │   ├── kibana/                   # Deployment + NodePort Service 30601
-│   │   └── fluent-bit/               # DaemonSet + least-privilege RBAC + ConfigMap
+│   │   └── fluent-bit/               # DaemonSet + least-privilege RBAC + config/ (Fluent Bit conf)
 │   ├── kubernetes-dashboard/manifest.yaml
 │   └── sre-agent/                    # deployment, service, RBAC
 ├── apps/
@@ -135,7 +135,7 @@ inside an existing Application path (`apps/<app>/`, `addons/kubernetes-dashboard
 | `heliocentric-app` | `apps/heliocentric` | `heliocentric` | yes | yes |
 | `heliocentric-model-no-pluto-app` | `apps/heliocentric-no-pluto` | `heliocentric-no-pluto` | yes | no |
 | `monitoring-app` | Helm chart `kube-prometheus-stack` 75.3.5 + `addons/monitoring/values.yaml` | `monitoring` | yes | yes |
-| `logging-app` | `addons/logging` (kustomize) | `efk` | yes | yes |
+| `logging-app` | `addons/logging` (kustomize + configMapGenerator) | `efk` | yes | yes |
 | `cert-manager-app` | `addons/cert-manager` | `cert-manager` | no | yes |
 | `kubernetes-dashboard-app` | `addons/kubernetes-dashboard` | `kubernetes-dashboard` | yes | yes |
 | `sre-agent-app` | `addons/sre-agent` | `default` | yes | yes |

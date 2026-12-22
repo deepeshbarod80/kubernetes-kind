@@ -8,5 +8,10 @@ resources:
   - fluent-bit/serviceaccount.yaml
   - fluent-bit/clusterrole.yaml
   - fluent-bit/clusterrolebinding.yaml
-  - fluent-bit/configmap.yaml
   - fluent-bit/daemonset.yaml
+configMapGenerator:
+  - name: fluent-bit
+    namespace: efk
+    files:
+      - fluent-bit/config/fluent-bit.conf
+      - fluent-bit/config/custom_parsers.conf
