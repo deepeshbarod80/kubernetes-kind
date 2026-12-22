@@ -231,6 +231,16 @@ Deployed from `addons/logging/` (kustomize) and tracked by `logging-app` in Argo
   namespaces, nodes).
 - Kubelet logs are collected from the kind node journald (`/run/log/journal`) via the `systemd`
   input on every node (including the control-plane).
+- **Host tuning required for kubelet journal input:** Fluent Bit's `systemd` input needs an
+  inotify instance; the kind host default `fs.inotify.max_user_instances=128` can be exhausted,
+  which logs `epoll_ctl: Bad file descriptor` / `COLLECT_EVENT registration failed` and skips
+  `systemd.1` (container logs still flow because tail uses `Inotify_Watcher Off`). Raise and
+  persist the host limit:
+
+  ```bash
+  sudo sysctl -w fs.inotify.max_user_instances=512
+  echo 'fs.inotify.max_user_instances = 512' | sudo tee /etc/sysctl.d/99-efk-fluentbit.conf
+  ```
 - Elasticsearch indices: `k8s-YYYY.MM.DD` (all container logs) and `node-YYYY.MM.DD` (kubelet).
   Create Kibana data views `k8s-*` and `node-*` under Stack Management → Data Views.
 - Check the stack:
