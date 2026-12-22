@@ -24,6 +24,7 @@ managed with **direct `kubectl`/`helm` commands** (via the `Makefile`) or with *
 | Default StorageClass | `standard` (`rancher.io/local-path`, `WaitForFirstConsumer`) |
 | GitOps | Argo CD v3.0.6, `app-of-apps` pattern |
 | Monitoring | Helm release `prometheus-operator` — kube-prometheus-stack `75.3.5` |
+| Logging | EFK — Elasticsearch 8.13.0 + Kibana 8.13.0 (NodePort `30601`) + Fluent Bit 3.0.3 DaemonSet |
 | Certificates | cert-manager v1.18.1 (`selfsigned-issuer`, `letsencrypt-prod`) |
 | Demo apps | `geocentric`, `heliocentric`, `heliocentric-no-pluto` (Apache/PHP + apache-exporter sidecar) |
 | SRE agent | `default/sre-agent` (NodePort `30080`) |
@@ -38,6 +39,7 @@ recreation):
 | Grafana | `monitoring` | `32000` |
 | Prometheus | `monitoring` | `32620` (UI) / `30189` (reloader) |
 | Alertmanager | `monitoring` | `30093` / `30169` |
+| Kibana (EFK) | `efk` | `30601` |
 | Kubernetes Dashboard | `kubernetes-dashboard` | `32529` |
 | geocentric | `geocentric` | `32602` |
 | heliocentric | `heliocentric` | `32099` |
@@ -68,6 +70,11 @@ kubernetes-kind/
 │   │   └── issuers.yaml              # ClusterIssuers
 │   ├── monitoring/
 │   │   └── values.yaml               # user values for kube-prometheus-stack
+│   ├── logging/                      # EFK stack (kustomize)
+│   │   ├── kustomization.yaml
+│   │   ├── elasticsearch/            # 1-replica StatefulSet + headless Service
+│   │   ├── kibana/                   # Deployment + NodePort Service 30601
+│   │   └── fluent-bit/               # DaemonSet + least-privilege RBAC + ConfigMap
 │   ├── kubernetes-dashboard/manifest.yaml
 │   └── sre-agent/                    # deployment, service, RBAC
 ├── apps/
@@ -128,6 +135,7 @@ inside an existing Application path (`apps/<app>/`, `addons/kubernetes-dashboard
 | `heliocentric-app` | `apps/heliocentric` | `heliocentric` | yes | yes |
 | `heliocentric-model-no-pluto-app` | `apps/heliocentric-no-pluto` | `heliocentric-no-pluto` | yes | no |
 | `monitoring-app` | Helm chart `kube-prometheus-stack` 75.3.5 + `addons/monitoring/values.yaml` | `monitoring` | yes | yes |
+| `logging-app` | `addons/logging` (kustomize) | `efk` | yes | yes |
 | `cert-manager-app` | `addons/cert-manager` | `cert-manager` | no | yes |
 | `kubernetes-dashboard-app` | `addons/kubernetes-dashboard` | `kubernetes-dashboard` | yes | yes |
 | `sre-agent-app` | `addons/sre-agent` | `default` | yes | yes |
@@ -160,7 +168,7 @@ must exist first, and secrets are out-of-band):
 
 ```bash
 make apply-bootstrap     # namespaces -> system addons -> Argo CD install
-make apply-platform      # cert-manager -> monitoring (Helm) -> dashboard -> sre-agent -> apps
+make apply-platform      # cert-manager -> monitoring (Helm) -> logging (EFK) -> dashboard -> sre-agent -> apps
 make apply-argocd-apps   # hand ownership of platform + apps to Argo CD
 ```
 
@@ -204,6 +212,38 @@ Helm release `prometheus-operator` in `monitoring`, chart `kube-prometheus-stack
 
 Keep these values when upgrading; do not run `helm upgrade --reuse-values` without them, as that
 previously reverted Grafana/Prometheus to ClusterIP.
+
+### Logging — EFK (`efk`)
+
+Deployed from `addons/logging/` (kustomize) and tracked by `logging-app` in Argo CD.
+
+| Component | Workload | Exposure |
+|---|---|---|
+| Elasticsearch 8.13.0 | `StatefulSet/elasticsearch` (1 replica, 5Gi PVC via default `standard` local-path, `ES_JAVA_OPTS=-Xms512m -Xmx512m`) | headless ClusterIP `elasticsearch.efk.svc.cluster.local:9200` (not exposed) |
+| Kibana 8.13.0 | `Deployment/kibana` (1 replica) | NodePort `30601` |
+| Fluent Bit 3.0.3 | `DaemonSet/fluent-bit` (runs on all 3 nodes, including control-plane) | in-cluster `:2020` health/metrics |
+
+- `xpack.security.enabled=false` for local use; Elasticsearch is cluster-internal only and
+  Fluent Bit/Kibana talk to `http://elasticsearch.efk.svc.cluster.local:9200`.
+- Fluent Bit tails **all** container logs (`/var/log/containers/*.log`, all namespaces, its own pod
+  excluded) and enriches them with Kubernetes metadata (pod, namespace, labels) via the
+  `kubernetes` filter. It runs with a least-privilege ClusterRole (`get/list/watch` on pods,
+  namespaces, nodes).
+- Kubelet logs are collected from the kind node journald (`/run/log/journal`) via the `systemd`
+  input on every node (including the control-plane).
+- Elasticsearch indices: `k8s-YYYY.MM.DD` (all container logs) and `node-YYYY.MM.DD` (kubelet).
+  Create Kibana data views `k8s-*` and `node-*` under Stack Management → Data Views.
+- Check the stack:
+
+  ```bash
+  kubectl -n efk get pods,pvc,svc -o wide
+  kubectl -n efk logs ds/fluent-bit
+  kubectl -n efk exec elasticsearch-0 -- curl -s 'localhost:9200/_cat/indices?v'
+  ```
+
+  Open Kibana at `http://<node-ip>:30601` (`kubectl get nodes -o wide`).
+- The lab sample apps in the original `efk-stack` repo (nginx/python/event-simulator) are not
+  deployed; the existing cluster apps and kube-system/control-plane logs are captured instead.
 
 ### cert-manager
 

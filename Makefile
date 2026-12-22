@@ -16,6 +16,7 @@ ARGOCD_REPO_URL ?= https://github.com/deepeshbarod80/kubernetes-kind.git
         apply-argocd diff-argocd delete-argocd \
         apply-cert-manager diff-cert-manager delete-cert-manager \
         helm-repo apply-monitoring delete-monitoring \
+        apply-logging diff-logging delete-logging \
         apply-dashboard diff-dashboard delete-dashboard \
         apply-sre-agent diff-sre-agent delete-sre-agent \
         apply-apps diff-apps delete-apps \
@@ -121,6 +122,14 @@ delete-monitoring: ## Uninstall the monitoring Helm release (requires CONFIRM=1)
 	@if [[ "$(CONFIRM)" != "1" ]]; then echo "Refusing: set CONFIRM=1 to uninstall $(MONITORING_RELEASE)"; exit 1; fi
 	$(HELM) uninstall $(MONITORING_RELEASE) --namespace $(MONITORING_NAMESPACE)
 
+apply-logging: ## Deploy the EFK logging stack (Elasticsearch, Kibana, Fluent Bit)
+	$(KUBECTL) apply -k addons/logging
+diff-logging: ## Diff the EFK logging stack
+	-$(KUBECTL) diff -k addons/logging
+delete-logging: ## Delete EFK logging workload objects (requires CONFIRM=1; es-data PVC is kept)
+	@if [[ "$(CONFIRM)" != "1" ]]; then echo "Refusing: set CONFIRM=1 to delete logging"; exit 1; fi
+	$(KUBECTL) delete -k addons/logging --ignore-not-found
+
 apply-dashboard: ## Apply Kubernetes Dashboard manifests (NodePort 32529)
 	$(KUBECTL) apply -f addons/kubernetes-dashboard/manifest.yaml
 diff-dashboard: ## Diff Kubernetes Dashboard manifests
@@ -149,10 +158,10 @@ delete-apps: ## Delete demo apps (requires CONFIRM=1)
 	@if [[ "$(CONFIRM)" != "1" ]]; then echo "Refusing: set CONFIRM=1 to delete apps"; exit 1; fi
 	$(KUBECTL) delete -R -f apps/ --ignore-not-found
 
-apply-platform: apply-cert-manager apply-monitoring apply-dashboard apply-sre-agent apply-apps ## Apply platform layer directly
+apply-platform: apply-cert-manager apply-monitoring apply-logging apply-dashboard apply-sre-agent apply-apps ## Apply platform layer directly
 delete-platform: ## Delete platform layer directly (requires CONFIRM=1)
 	@if [[ "$(CONFIRM)" != "1" ]]; then echo "Refusing: set CONFIRM=1"; exit 1; fi
-	$(MAKE) delete-apps delete-sre-agent delete-dashboard delete-monitoring delete-cert-manager CONFIRM=1
+	$(MAKE) delete-apps delete-sre-agent delete-dashboard delete-logging delete-monitoring delete-cert-manager CONFIRM=1
 
 # ---------------------------------------------------------------------------
 # Argo CD GitOps wiring

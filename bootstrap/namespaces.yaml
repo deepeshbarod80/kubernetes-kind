@@ -85,3 +85,10 @@ metadata:
   name: local-path-storage
   labels:
     kubernetes.io/metadata.name: local-path-storage
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: efk
+  labels:
+    kubernetes.io/metadata.name: efk

@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - elasticsearch/service.yaml
+  - elasticsearch/statefulset.yaml
+  - kibana/service.yaml
+  - kibana/deployment.yaml
+  - fluent-bit/serviceaccount.yaml
+  - fluent-bit/clusterrole.yaml
+  - fluent-bit/clusterrolebinding.yaml
+  - fluent-bit/configmap.yaml
+  - fluent-bit/daemonset.yaml
