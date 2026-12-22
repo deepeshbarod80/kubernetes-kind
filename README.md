@@ -243,6 +243,10 @@ Deployed from `addons/logging/` (kustomize) and tracked by `logging-app` in Argo
   ```
 - Elasticsearch indices: `k8s-YYYY.MM.DD` (all container logs) and `node-YYYY.MM.DD` (kubelet).
   Create Kibana data views `k8s-*` and `node-*` under Stack Management → Data Views.
+- Pod/namespace/container metadata is enriched via the Kubernetes filter; pod **labels** are
+  intentionally not enriched (`Labels Off`) because flat labels such as `app: geocentric-model`
+  collide with nested `app.kubernetes.io/*` labels in Elasticsearch dynamic mappings
+  (`mapper_parsing_exception`).
 - Check the stack:
 
   ```bash
