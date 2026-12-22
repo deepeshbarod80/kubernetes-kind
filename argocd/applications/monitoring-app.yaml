@@ -13,6 +13,7 @@ spec:
       targetRevision: 75.3.5
       helm:
         releaseName: prometheus-operator
+        skipCrds: true
         valueFiles:
           - $values/addons/monitoring/values.yaml
     - repoURL: https://github.com/deepeshbarod80/kubernetes-kind.git
